@@ -2,14 +2,15 @@
 
 Reprise courte, lue au démarrage de chaque session (hook `SessionStart`). Mise à jour à la fin de chaque tâche, dans le même commit. Le récit détaillé va dans `docs/historique.md`, pas ici.
 
-**Dernière mise à jour** : 2026-11-27
+**Dernière mise à jour** : 2026-11-29
 
 ## Où on en est
 
 - App « Yalla map » (Expo SDK 58, Expo Router, `src/app/`), repo `Ali-Lamhene/GPS`, travail direct sur `main`, une fonctionnalité = un commit. Méthode : spec d'abord (skill `/feature`, specs dans `docs/specs/`), puis code avec tests.
 - Lot du 2026-11-17 (6 fiches, specs 035 à 037, D21, D22) livré.
 - Point 5 du terrain (dézoom) : non reproduit sur le S8 ; à observer (détail : `docs/historique.md`).
-- Specs 035 à 038 livrées ; listes « À voir » sur le téléphone en attente.
+- Specs 035 à 037 livrées ; listes « À voir » sur le téléphone en attente.
+- Spec 039 (2026-11-29) : écrans d'explication des permissions (spec 038) retirés, fenêtres du système seules ; « ici » barré et déclencheur grisé redemandent, ou ouvrent les réglages. `securite.md` §6 réécrite. À voir sur le téléphone.
 - Correctif 2026-11-27 : Photon refuse le client `okhttp` (403, faux « Pas de connexion »). En-tête D19 envoyé à Photon. À voir sur le téléphone : recherche d'adresse, adresse de la carte d'aide.
 - Ensuite : trajets hors connexion (D5), métro sans GPS (`docs/recherche/metro-sans-gps.md`), spec 006 (RTL).
 
@@ -47,7 +48,7 @@ Reprise courte, lue au démarrage de chaque session (hook `SessionStart`). Mise 
 
 ## En attente côté humain
 
-- Ali : pousser les commits (`git push origin main`, 3 en avance). App « Yalla map » créée dans la Play Console (2026-11-19) ; finir ses tâches (fiche, confidentialité, sécurité des données, classification). Relancer `npx eas-cli@latest build -p android --profile production` (correctif portrait), remplacer le bundle de la release de test fermé, envoyer pour examen. Puis les listes « À voir » des specs 035 à 038 sur le téléphone. Le S8 reste injoignable par adb (câble sans données) ; son app de dev `…yalla.dev` garde des lieux de test à effacer.
+- Ali : pousser les commits (`git push origin main`, 3 en avance). App « Yalla map » créée dans la Play Console (2026-11-19) ; finir ses tâches (fiche, confidentialité, sécurité des données, classification). Relancer `npx eas-cli@latest build -p android --profile production` (correctif portrait), remplacer le bundle de la release de test fermé, envoyer pour examen. Puis les listes « À voir » des specs 035 à 037 et 039 sur le téléphone. L'app n'a pas `expo-updates` : chaque correctif demande un nouveau build installé. Le S8 reste injoignable par adb (câble sans données) ; son app de dev `…yalla.dev` garde des lieux de test à effacer.
 - Ali : retours du terrain restants (icônes à l'ajout d'un lieu, recherche Photon lente : combien de secondes ?), captures promises.
 
 Historique détaillé : docs/historique.md

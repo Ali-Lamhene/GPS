@@ -1,6 +1,6 @@
 # 038 — Un écran qui explique la permission avant la fenêtre du système
 
-- **Statut** : livré (à voir sur le téléphone)
+- **Statut** : remplacée par la spec 039 (écrans retirés, 2026-11-29)
 - **Date** : 2026-11-19
 - **Persona** : voyageur (accompagné au premier lancement)
 

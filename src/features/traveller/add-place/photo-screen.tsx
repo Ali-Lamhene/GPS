@@ -1,11 +1,10 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { introForCamera } from '@/domain/permission-intro';
 import { isLocalPicture } from '@/domain/place';
 import type { StreetPhoto } from '@/domain/street-photo';
 import {
@@ -26,8 +25,6 @@ import { useDarkSystemBars } from '@/ui/system-bars/system-bars-frame';
 import { Icon } from '@/ui/icon/icon';
 import { colors, radii } from '@/ui/theme';
 
-import { PermissionIntroScreen } from '../permission/permission-intro-screen';
-
 import { usePlaceDraft } from './use-place-draft';
 
 /** What the frame shows in place of the camera, with ✓ in place of the shutter. */
@@ -40,7 +37,8 @@ const PHOTO_BACKGROUND = '#1B1C1A';
  * E29 (spec 020): the optional photo of the new place, to recognise it later. The camera of
  * the app itself, so the photo never lands in the phone's gallery; or the system photo
  * picker; or no photo. The photo is re-encoded without its metadata and kept with the place.
- * Camera refused: the shutter greys out, the picker and « no photo » still work.
+ * Camera refused: the shutter greys out, the picker and « no photo » still work; a touch on
+ * the greyed shutter asks again, or opens the settings once Android no longer asks (spec 039).
  * Spec 033: a Panoramax street photo of the place, when one faces it, is offered as a
  * thumbnail above the picker; a wheel turns while it is looked for. A first touch shows it in
  * the frame and the shutter becomes « keep »; a second touch on the thumbnail closes it.
@@ -51,7 +49,7 @@ const PHOTO_BACKGROUND = '#1B1C1A';
 export function PhotoScreen() {
   const insets = useSafeAreaInsets();
   const { draft, finish, busy } = usePlaceDraft();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, readPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [working, setWorking] = useState(false);
   const search = useRef<AbortController | null>(null);
@@ -98,17 +96,36 @@ export function PhotoScreen() {
   // The camera only runs while its shutter shows: not behind a photo waiting for ✓, so a place
   // changed for its pictogram alone never asks for the camera nor lights its sign (spec 037).
   const shutterShown = preview === undefined;
-  // Spec 038: before the camera window (Android's text, read by the companion), a screen
-  // without text explains it. ✓ goes on, ✗ leaves the shutter greyed out; either way it is not
-  // shown again while this screen lives, so a refusal does not bring it back at once.
-  const [introDone, setIntroDone] = useState(false);
-  const intro =
-    shutterShown && permission && !introDone
-      ? introForCamera(permission.granted, permission.canAskAgain)
-      : undefined;
+  // The camera window opens once the shutter shows (Android's text, read by the companion),
+  // once per visit: a refusal does not bring it back at once, the greyed shutter does (spec 039).
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!shutterShown || asked.current) return;
+    if (permission && !permission.granted && permission.canAskAgain) {
+      asked.current = true;
+      void requestPermission();
+    }
+  }, [shutterShown, permission, requestPermission]);
+
+  // Back from the settings or the background: the camera may have been allowed meanwhile, or a
+  // « this time only » permission taken back. The hook reads it only on opening (spec 039).
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void readPermission();
+    });
+    return () => subscription.remove();
+  }, [readPermission]);
 
   const cameraOn = permission?.granted === true;
   const locked = busy || working;
+
+  // A touch on the greyed shutter: heard and felt, then asked again, or the app's settings once
+  // Android no longer asks. The same page serves both permissions (securite.md §6).
+  const askCameraAgain = () => {
+    playCue('unavailable');
+    if (permission?.canAskAgain === false) openLocationSettings();
+    else void requestPermission();
+  };
 
   const finishWith = async (source: () => Promise<string | undefined>) => {
     if (locked) return;
@@ -288,12 +305,10 @@ export function PhotoScreen() {
             accessibilityLabel="Prendre la photo"
             accessibilityState={{ disabled: locked }}
             disabled={locked}
-            // Without the camera the shutter is greyed out, and a touch brings the explanation
-            // back (spec 038): there is always a way back to the permission.
+            // Without the camera the shutter is greyed out, and a touch asks again (spec 039):
+            // there is always a way back to the permission.
             onPress={() =>
-              cameraOn
-                ? finishWith(async () => keepTaken(await takePicture()))
-                : setIntroDone(false)
+              cameraOn ? finishWith(async () => keepTaken(await takePicture())) : askCameraAgain()
             }
             style={[styles.shutter, (!cameraOn || locked) && styles.busy]}
           >
@@ -340,20 +355,6 @@ export function PhotoScreen() {
       {/* The permission is read in an instant: a plain cover, not the shutter, until then. */}
       {shutterShown && !permission && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: PHOTO_BACKGROUND }]} />
-      )}
-      {intro && (
-        <PermissionIntroScreen
-          kind="camera"
-          mode={intro}
-          placeIcon={draft?.icon}
-          onSkip={() => setIntroDone(true)}
-          onAccept={() => {
-            setIntroDone(true);
-            // The same page of the app's settings serves both permissions (securite.md).
-            if (intro === 'settings') openLocationSettings();
-            else void requestPermission();
-          }}
-        />
       )}
     </View>
   );
